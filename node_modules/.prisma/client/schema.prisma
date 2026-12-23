@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Material {
+  id                  Int                   @id @default(autoincrement())
+  code                String                @unique
+  name                String
+  category            String?
+  unit                String
+  createdAt           DateTime              @default(now())
+  Movement            Movement[]
+  PurchaseInvoiceItem PurchaseInvoiceItem[]
+}
+
+model Movement {
+  id         Int       @id @default(autoincrement())
+  type       String
+  quantity   Float
+  unitPrice  Float?
+  date       DateTime  @default(now())
+  reference  String?
+  receiver   String?
+  handledBy  String?
+  remarks    String?
+  storeId    Int
+  materialId Int
+  supplierId Int?
+  projectId  Int?
+  createdAt  DateTime  @default(now())
+  Material   Material  @relation(fields: [materialId], references: [id])
+  Project    Project?  @relation(fields: [projectId], references: [id])
+  Store      Store     @relation(fields: [storeId], references: [id])
+  Supplier   Supplier? @relation(fields: [supplierId], references: [id])
+
+  @@index([date])
+  @@index([storeId, materialId])
+}
+
+model Project {
+  id        Int        @id @default(autoincrement())
+  name      String
+  location  String?
+  createdAt DateTime   @default(now())
+  Movement  Movement[]
+}
+
+model PurchaseInvoice {
+  id                  Int                   @id @default(autoincrement())
+  invoiceNumber       String
+  invoiceDate         DateTime
+  receiptDate         DateTime              @default(now())
+  materialDate        DateTime?
+  gstNumber           String?
+  companyName         String?
+  totalAmount         Float?
+  supplierId          Int
+  createdAt           DateTime              @default(now())
+  Supplier            Supplier              @relation(fields: [supplierId], references: [id])
+  PurchaseInvoiceItem PurchaseInvoiceItem[]
+
+  @@unique([supplierId, invoiceNumber])
+}
+
+model PurchaseInvoiceItem {
+  id              Int             @id @default(autoincrement())
+  description     String?
+  quantity        Float
+  unitPrice       Float
+  unit            String
+  invoiceId       Int
+  materialId      Int
+  createdAt       DateTime        @default(now())
+  PurchaseInvoice PurchaseInvoice @relation(fields: [invoiceId], references: [id])
+  Material        Material        @relation(fields: [materialId], references: [id])
+}
+
+model Store {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  location  String?
+  createdAt DateTime   @default(now())
+  Movement  Movement[]
+}
+
+model Supplier {
+  id              Int               @id @default(autoincrement())
+  name            String
+  phone           String?
+  address         String?
+  gstNumber       String?           @unique
+  createdAt       DateTime          @default(now())
+  Movement        Movement[]
+  PurchaseInvoice PurchaseInvoice[]
+}
+
+model playing_with_neon {
+  id    Int    @id @default(autoincrement())
+  name  String
+  value Float? @db.Real
+}
